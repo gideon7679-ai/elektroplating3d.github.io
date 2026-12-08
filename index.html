@@ -24,8 +24,8 @@
       align-items: center;
       padding: 20px;
     }
-    h1 { margin: 0 0 5px; color: var(--accent); font-size: 1.8rem; }
-    p.subtitle { margin: 0 0 20px; color: var(--muted); font-size: 0.95rem; }
+    h1 { margin: 0 0 5px; color: var(--accent); font-size: 1.8rem; text-align: center; }
+    p.subtitle { margin: 0 0 20px; color: var(--muted); font-size: 0.95rem; text-align: center; }
     .container {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -110,7 +110,6 @@
   <p class="subtitle">Lapisi katoda sesuai target ketebalan & kualitas menggunakan hukum elektrolisis Faraday!</p>
 
   <div class="container">
-    <!-- Panel Visualisasi Tangki Elektrolisis -->
     <div class="panel">
       <canvas id="tankCanvas" width="440" height="320"></canvas>
       <div class="stats">
@@ -121,7 +120,6 @@
       <div id="feedback"></div>
     </div>
 
-    <!-- Panel Kontrol & Misi -->
     <div class="panel">
       <div class="mission-box">
         <strong>🎯 Misi Saat Ini (Level <span id="levelNum">1</span>)</strong>
@@ -161,7 +159,6 @@
   </div>
 
   <script>
-    // Data Konstanta Kimia (Ar = Massa Atom Relatif, n = Valensi elektron, rho = massa jenis g/cm3, color = warna logam)
     const METALS = {
       Cu: { name: "Tembaga (Cu)", Ar: 63.55, n: 2, rho: 8.96, color: "#d97706", liquid: "rgba(14, 165, 233, 0.25)", maxSafeAmp: 6.0 },
       Ag: { name: "Perak (Ag)", Ar: 107.87, n: 1, rho: 10.49, color: "#e2e8f0", liquid: "rgba(203, 213, 225, 0.2)", maxSafeAmp: 5.0 },
@@ -182,7 +179,6 @@
     let ions = [];
     let animFrame;
 
-    // Elemen DOM
     const canvas = document.getElementById("tankCanvas");
     const ctx = canvas.getContext("2d");
     const metalSelect = document.getElementById("metalSelect");
@@ -215,14 +211,11 @@
     }
 
     function calculateFaraday(metalKey, amp, seconds) {
-      // Skala waktu simulasi dipercepat (1 detik simulasi = 120 detik nyata agar gameplay seru)
       const realSeconds = seconds * 120;
       const mData = METALS[metalKey];
-      const F = 96485; // Konstanta Faraday
-      // Hukum Faraday I: m = (Ar * I * t) / (n * F) dalam gram
+      const F = 96485;
       const massGrams = (mData.Ar * amp * realSeconds) / (mData.n * F);
       const massMg = massGrams * 1000;
-      // Luas permukaan katoda diasumsikan 10 cm2 -> ketebalan (cm) = volume / luas -> konversi ke mikrometer (µm)
       const areaCm2 = 10;
       const thicknessUm = (massGrams / (mData.rho * areaCm2)) * 10000;
       return { massMg, thicknessUm };
@@ -233,7 +226,6 @@
       const mData = METALS[metalKey];
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Kabel & Baterai
       ctx.strokeStyle = "#64748b";
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -241,26 +233,41 @@
       ctx.moveTo(345, 70); ctx.lineTo(345, 30); ctx.lineTo(250, 30);
       ctx.stroke();
 
-      // Simbol Sumber Daya DC
       ctx.fillStyle = "#334155";
       ctx.fillRect(190, 15, 60, 30);
       ctx.fillStyle = "#f8fafc";
       ctx.font = "bold 12px sans-serif";
       ctx.fillText("+  DC  -", 198, 34);
 
-      // Tangki Kaca
       ctx.strokeStyle = "#94a3b8";
       ctx.lineWidth = 3;
       ctx.strokeRect(50, 80, 340, 210);
 
-      // Larutan Elektrolit
       ctx.fillStyle = mData.liquid;
       ctx.fillRect(52, 100, 336, 188);
 
-      // Anoda (+) di kiri (Logam pelapis murni)
       const anodeShrink = Math.min(thicknessUm * 0.25, 12);
       ctx.fillStyle = mData.color;
       ctx.fillRect(80 + anodeShrink / 2, 70, 30 - anodeShrink, 180);
       ctx.fillStyle = "#fff";
       ctx.fillText("Anoda (+)", 68, 63);
 
+      ctx.fillStyle = "#475569";
+      ctx.fillRect(330, 70, 30, 180);
+      ctx.fillStyle = "#fff";
+      ctx.fillText("Katoda (-)", 318, 63);
+
+      if (thicknessUm > 0) {
+        const visualLayer = Math.min(thicknessUm * 0.45, 18);
+        ctx.fillStyle = isBurnt ? "#3f2e21" : mData.color;
+        ctx.fillRect(330 - visualLayer, 100, visualLayer, 150);
+        ctx.fillRect(360, 100, visualLayer, 150);
+      }
+
+      ions.forEach(ion => {
+        ctx.beginPath();
+        ctx.arc(ion.x, ion.y, ion.r, 0, Math.PI * 2);
+        ctx.fillStyle = mData.color;
+        ctx.fill();
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 8px sans-serif";
